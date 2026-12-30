@@ -2,6 +2,7 @@
 
 /** @var string $contentHTML */
 /** @var LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 
 // Aktuálna stránka (na zvýraznenie položky v menu)
 use Framework\Support\LinkGenerator;
@@ -32,10 +33,21 @@ $current = fn(string $controller) => $c === $controller ? ' aria-current="page"'
       <ul>
         <li><a href="<?= $link->url('home.index') ?>"<?= $current('home') ?>>Domov</a></li>
         <li><a href="<?= $link->url('book.index') ?>"<?= $current('book') ?>>Katalóg kníh</a></li>
+        <?php if ($user->isLoggedIn()) : ?>
         <li><a href="<?= $link->url('room.index') ?>"<?= $current('room') ?>>Moje miestnosti</a></li>
         <li><a href="#">Moje vypožičané knihy</a></li>
-        <li><a href="#">Moje hodnotenia</a></li>
-        <li><a class="btn" href="#">Prihlásiť sa</a></li>
+        <li><a href="<?= $link->url('review.index') ?>"<?= $current('review') ?>>Moje hodnotenia</a></li>
+        <?php if ($user->isAdmin()) : ?>
+        <li><a href="<?= $link->url('admin.index') ?>"<?= $current('admin') ?>>Správa používateľov</a></li>
+        <?php endif ?>
+        <li>
+          <form method="post" action="<?= $link->url('auth.logout') ?>">
+            <button class="btn" type="submit">Odhlásiť (<?= e($user->getName()) ?>)</button>
+          </form>
+        </li>
+        <?php else : ?>
+        <li><a class="btn" href="<?= $link->url('auth.login') ?>"<?= $current('auth') ?>>Prihlásiť sa</a></li>
+        <?php endif ?>
       </ul>
     </nav>
   </div>

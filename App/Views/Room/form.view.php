@@ -2,6 +2,8 @@
 
 /** @var \App\Models\Room $room */
 /** @var string[] $errors */
+/** @var \App\Models\User[] $users */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 <main>
@@ -29,11 +31,17 @@
       <label for="description">Popis</label>
       <textarea id="description" name="description" maxlength="255"><?= e($room->getDescription() ?? '') ?></textarea>
     </div>
+<?php if ($user->isAdmin()) : ?>
     <div class="field">
-      <label for="floorNumber">Poschodie</label>
-      <input id="floorNumber" name="floorNumber" type="number" step="1" required
-             value="<?= e((string)$room->getFloorNumber()) ?>">
+      <label for="userId">Vlastník</label>
+      <select id="userId" name="userId">
+        <option value="">Bez vlastníka</option>
+<?php foreach ($users as $owner) : ?>
+        <option value="<?= $owner->getId() ?>"<?= $room->getUserId() === $owner->getId() ? ' selected' : '' ?>><?= e($owner->getUsername()) ?></option>
+<?php endforeach ?>
+      </select>
     </div>
+<?php endif ?>
     <div class="form-actions">
       <button class="btn" type="submit">Uložiť</button>
       <a class="btn btn-outline" href="<?= $link->url('room.index') ?>">Späť</a>

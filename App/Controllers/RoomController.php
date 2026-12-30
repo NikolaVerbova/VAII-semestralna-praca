@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\Book;
 use App\Models\Room;
+use App\Models\User;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
@@ -14,6 +15,12 @@ use Framework\Http\Responses\Response;
  */
 class RoomController extends BaseController
 {
+    /** Celá správa miestností je iba pre prihlásených */
+    public function authorize(Request $request, string $action): bool
+    {
+        return $this->user->isLoggedIn();
+    }
+
     /** Zoznam miestností (Read) */
     public function index(Request $request): Response
     {
@@ -27,35 +34,33 @@ class RoomController extends BaseController
             $bookCounts[$roomId] = ($bookCounts[$roomId] ?? 0) + 1;
         }
 
+        $owners = [];
+        foreach (User::getAll() as $owner) {
+            $owners[$owner->getId()] = $owner->getUsername();
+        }
+
+        $rooms = $this->user->isAdmin()
+            ? Room::getAll(orderBy: '`name` asc')
+            : Room::getAll('`userId` = ?', [$this->user->getId()], '`name` asc');
+
         return $this->html([
-            'rooms' => Room::getAll(orderBy: '`name` asc'),
+            'rooms' => $rooms,
             'bookCounts' => $bookCounts,
+            'owners' => $owners,
         ]);
     }
-    /*public function index(Request $request): Response
-    {
-        $bookCounts = [];
-        foreach (Book::getAll() as $book) {
-            $roomId = $book->getRoomId();
-            $bookCounts[$roomId] = ($bookCounts[$roomId] ?? 0) + 1;
-        }
-        return $this->html([
-            'rooms' => Room::getAll(orderBy: '`name` asc'),
-            'bookCounts' => $bookCounts,
-        ]);
-    }*/
 
     /** Prázdny formulár (Create) */
     public function add(Request $request): Response
     {
-        return $this->html(['room' => new Room(), 'errors' => []], 'form');
+        return $this->form(new Room());
     }
 
     /** Predvyplnený formulár (Update) */
     public function edit(Request $request): Response
     {
         $room = $this->getRoomOr404((int)$request->value('id'));
-        return $this->html(['room' => $room, 'errors' => []], 'form');
+        return $this->form($room);
     }
 
     /** Uloženie nového alebo upraveného záznamu */
@@ -70,15 +75,21 @@ class RoomController extends BaseController
         $room = $id > 0 ? $this->getRoomOr404($id) : new Room();
 
         $description = trim((string)$request->post('description'));
-        $floor = filter_var(trim((string)$request->post('floorNumber')), FILTER_VALIDATE_INT);
 
         $room->setName(trim((string)$request->post('name')));
         $room->setDescription($description === '' ? null : $description);
-        $room->setFloorNumber($floor === false ? null : $floor);
 
-        $errors = $this->validate($room, $floor !== false);
+        // vlastníka mení iba admin, nová miestnosť používateľa patrí jemu
+        if ($this->user->isAdmin()) {
+            $ownerId = (int)$request->post('userId');
+            $room->setUserId($ownerId > 0 ? $ownerId : null);
+        } elseif ($id <= 0) {
+            $room->setUserId($this->user->getId());
+        }
+
+        $errors = $this->validate($room);
         if (count($errors) > 0) {
-            return $this->html(['room' => $room, 'errors' => $errors], 'form');
+            return $this->form($room, $errors);
         }
 
         $room->save();
@@ -102,10 +113,19 @@ class RoomController extends BaseController
         if ($room === null) {
             throw new HttpException(404);
         }
+        if (!$this->user->canManageRoom($room)) {
+            throw new HttpException(403);
+        }
         return $room;
     }
 
-    private function validate(Room $room, bool $floorIsNumber): array
+    private function form(Room $room, array $errors = []): Response
+    {
+        $users = $this->user->isAdmin() ? User::getAll(orderBy: '`username` asc') : [];
+        return $this->html(compact('room', 'errors', 'users'), 'form');
+    }
+
+    private function validate(Room $room): array
     {
         $errors = [];
         if ($room->getName() === '') {
@@ -116,8 +136,8 @@ class RoomController extends BaseController
         if ($room->getDescription() !== null && mb_strlen($room->getDescription()) > 255) {
             $errors[] = 'Popis môže mať najviac 255 znakov.';
         }
-        if (!$floorIsNumber) {
-            $errors[] = 'Poschodie musí byť celé číslo.';
+        if ($room->getUserId() !== null && User::getOne($room->getUserId()) === null) {
+            $errors[] = 'Vybraný vlastník neexistuje.';
         }
         return $errors;
     }

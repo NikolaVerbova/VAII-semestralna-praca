@@ -2,39 +2,28 @@
 
 /** @var string|null $message */
 /** @var \Framework\Support\LinkGenerator $link */
-/** @var \Framework\Support\View $view */
-
-$view->setLayout('auth');
 ?>
+<main>
+  <div class="page-head">
+    <h1>Prihlásiť sa</h1>
+    <p class="subtitle">Zadajte prihlasovacie meno a heslo</p>
+  </div>
 
-<div class="container">
-    <div class="row">
-        <div class="col-sm-9 col-md-7 col-lg-5 mx-auto">
-            <div class="card card-signin my-5">
-                <div class="card-body">
-                    <h5 class="card-title text-center">Username</h5>
-                    <div class="text-center text-danger mb-3">
-                        <?= e($message ?? null) ?>
-                    </div>
-                    <form class="form-signin" method="post" action="<?= $link->url("login") ?>">
-                        <div class="form-label-group mb-3">
-                            <label for="username" class="form-label">Username</label>
-                            <input name="username" type="text" id="username" class="form-control" placeholder="Username"
-                                   required autofocus>
-                        </div>
+<?php if ($message !== null) : ?>
+  <div class="alert" role="alert"><p><?= e($message) ?></p></div>
+<?php endif ?>
 
-                        <div class="form-label-group mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input name="password" type="password" id="password" class="form-control"
-                                   placeholder="Password" required>
-                        </div>
-                        <div class="text-center">
-                            <button class="btn btn-primary" type="submit" name="submit">Log in
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+  <form class="form-panel" method="post" action="<?= $link->url('auth.login') ?>">
+    <div class="field">
+      <label for="username">Prihlasovacie meno</label>
+      <input id="username" name="username" type="text" autocomplete="username" required autofocus>
     </div>
-</div>
+    <div class="field">
+      <label for="password">Heslo</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit" name="submit">Prihlásiť sa</button>
+    </div>
+  </form>
+</main>

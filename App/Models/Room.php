@@ -12,7 +12,18 @@ class Room extends Model
     protected ?int $id = null;
     protected ?string $name = null;
     protected ?string $description = null;
-    protected ?int $floorNumber = null;
+
+    protected ?int $userId = null; // vlastník miestnosti
+
+    public function getUserId(): ?int
+    {
+        return $this->userId;
+    }
+
+    public function setUserId(?int $userId): void
+    {
+        $this->userId = $userId;
+    }
 
     public function getId(): ?int
     {
@@ -39,13 +50,4 @@ class Room extends Model
         $this->description = $description;
     }
 
-    public function getFloorNumber(): ?int
-    {
-        return $this->floorNumber;
-    }
-
-    public function setFloorNumber(?int $floorNumber): void
-    {
-        $this->floorNumber = $floorNumber;
-    }
 }

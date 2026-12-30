@@ -1,6 +1,7 @@
 <?php
 
 /** @var LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 
 use Framework\Support\LinkGenerator;
 
@@ -14,8 +15,10 @@ use Framework\Support\LinkGenerator;
     <h2 id="obsah">Obsah stránky</h2>
     <div class="tiles">
       <a class="tile" href="<?= $link->url('book.index') ?>">Katalóg kníh</a>
+      <?php if ($user->isLoggedIn()) : ?>
       <a class="tile" href="#">Moje police</a>
       <a class="tile" href="#">Vypožičané knihy</a>
+      <?php endif ?>
     </div>
   </section>
 </main>

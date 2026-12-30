@@ -14,6 +14,12 @@ use Framework\Http\Responses\Response;
  */
 class BookController extends BaseController
 {
+    /** Katalóg je verejný, zmeny iba pre prihlásených */
+    public function authorize(Request $request, string $action): bool
+    {
+        return $action === 'index' || $this->user->isLoggedIn();
+    }
+
     /** Zoznam kníh s názvom miestnosti (Read) */
     public function index(Request $request): Response
     {
@@ -26,20 +32,14 @@ class BookController extends BaseController
     /** Prázdny formulár (Create) */
     public function add(Request $request): Response
     {
-        return $this->html(
-            ['book' => new Book(), 'rooms' => Room::getAll(orderBy: '`name` asc'), 'errors' => []],
-            'form'
-        );
+        return $this->form(new Book());
     }
 
     /** Predvyplnený formulár (Update) */
     public function edit(Request $request): Response
     {
         $book = $this->getBookOr404((int)$request->value('id'));
-        return $this->html(
-            ['book' => $book, 'rooms' => Room::getAll(orderBy: '`name` asc'), 'errors' => []],
-            'form'
-        );
+        return $this->form($book);
     }
 
     /** Uloženie novej alebo upravenej knihy */
@@ -66,10 +66,7 @@ class BookController extends BaseController
 
         $errors = $this->validate($book, $year !== false);
         if (count($errors) > 0) {
-            return $this->html(
-                ['book' => $book, 'rooms' => Room::getAll(orderBy: '`name` asc'), 'errors' => $errors],
-                'form'
-            );
+            return $this->form($book, $errors);
         }
 
         $book->save();
@@ -93,7 +90,20 @@ class BookController extends BaseController
         if ($book === null) {
             throw new HttpException(404);
         }
+        $room = $book->getRoomId() === null ? null : Room::getOne($book->getRoomId());
+        if (!$this->user->canManageRoom($room)) {
+            throw new HttpException(403);
+        }
         return $book;
+    }
+
+    /** Formulár ponúka iba miestnosti, ktoré môže používateľ spravovať */
+    private function form(Book $book, array $errors = []): Response
+    {
+        $rooms = $this->user->isAdmin()
+            ? Room::getAll(orderBy: '`name` asc')
+            : Room::getAll('`userId` = ?', [$this->user->getId()], '`name` asc');
+        return $this->html(compact('book', 'rooms', 'errors'), 'form');
     }
 
     /** Miestnosti indexované podľa id, aby sa dal rýchlo zistiť názov miestnosti knihy */
@@ -125,8 +135,17 @@ class BookController extends BaseController
         if ($book->getShelf() !== null && mb_strlen($book->getShelf()) > 30) {
             $errors[] = 'Polica môže mať najviac 30 znakov.';
         }
-        if ($book->getRoomId() !== null && Room::getOne($book->getRoomId()) === null) {
-            $errors[] = 'Vybraná miestnosť neexistuje.';
+        if ($book->getRoomId() === null) {
+            if (!$this->user->isAdmin()) {
+                $errors[] = 'Vyberte miestnosť.';
+            }
+        } else {
+            $room = Room::getOne($book->getRoomId());
+            if ($room === null) {
+                $errors[] = 'Vybraná miestnosť neexistuje.';
+            } elseif (!$this->user->canManageRoom($room)) {
+                throw new HttpException(403);
+            }
         }
         return $errors;
     }

@@ -48,7 +48,7 @@ Aplikácia bude obsahovať verejnú aj prihlásenú časť. Bez prihlásenia bud
 ### Shelf
 - Polica patriaca konkrétnej miestnosti.
 ### Book
-- Kniha, ktorá má názov, autora, ISBN, rok vydania, umiestnenie(môže byť nezaradená), stav vypožičania a žáner.
+- Kniha, ktorá má názov, autora, ISBN, rok vydania, umiestnenie(môže byť nezaradená) a stav vypožičania.
 ### Review
 - Súkromné hodnotenie knihy používateľom.
 ### Borrowing
@@ -79,7 +79,7 @@ Hlavné vzťahy:
 ## Rozdelenie funkcionality
 
 ### Základná funkcionalita
-- registrácia a prihlasovanie používateľov,
+- prihlasovanie používateľov,
 - používateľské role a autorizácia,
 - verejné zobrazenie kníh,
 - vyhľadávanie a filtrovanie kníh,
@@ -95,3 +95,10 @@ Podľa časových možností môže byť aplikácia rozšírená napríklad o:
 - rozšírenie informácii o knihách o žáner
 - import/export kníh do CSV
 - časové obmedzenia na výpožičiavanie kníh
+
+## Testovacie účty
+| Prihlasovacie meno | heslo | rola |
+|---|---|---|
+| admin | Admin123! | Administrátor |
+| nikola | Nikola123! | Používateľ |
+| jana | Jana1234! | Používateľ |

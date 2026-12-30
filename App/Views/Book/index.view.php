@@ -3,6 +3,7 @@
 /** @var \App\Models\Book[] $books */
 /** @var \App\Models\Room[] $rooms */
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 ?>
 <main>
     <div class="page-head">
@@ -10,7 +11,9 @@
         <p class="subtitle">Objavte knihy vo svojej domácej knižnici</p>
     </div>
 
+<?php if ($user->isLoggedIn()) : ?>
     <p><a class="btn" href="<?= $link->url('book.add') ?>">+ Pridať knihu</a></p>
+<?php endif ?>
 
     <form class="search" action="#" role="search">
         <label for="q" class="visually-hidden">Vyhľadať podľa názvu alebo autora</label>
@@ -85,6 +88,7 @@
                                 <p>Rok vydania: <?= $book->getPublishYear() ?? '—' ?></p>
                                 <p><?= e($room?->getName() ?? 'Bez miestnosti') ?> · <?= e($book->getShelf() ?? 'bez police') ?></p>
                                 <span class="badge"><?= $book->isAvailable() ? 'Dostupné' : 'Vypožičané' ?></span>
+                                <?php if ($user->isLoggedIn() && $user->canManageRoom($room)) : ?>
                                 <div class="book-buttons">
                                     <a class="btn btn-outline" href="<?= $link->url('book.edit', ['id' => $book->getId()]) ?>">Upraviť</a>
                                     <form method="post" action="<?= $link->url('book.delete') ?>">
@@ -92,6 +96,7 @@
                                         <button class="btn btn-outline" type="submit">Zmazať</button>
                                     </form>
                                 </div>
+                                <?php endif ?>
                             </article></li>
                     <?php endforeach ?>
                 </ul>

@@ -2,12 +2,14 @@
 
 /** @var \App\Models\Room[] $rooms */
 /** @var int[] $bookCounts */
+/** @var string[] $owners */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 <main>
   <div class="page-head">
-    <h1>Moje miestnosti</h1>
-    <p class="subtitle">Spravujte miestnosti vo svojej domácej knižnici</p>
+    <h1><?= $user->isAdmin() ? 'Všetky miestnosti' : 'Moje miestnosti' ?></h1>
+    <p class="subtitle">Spravujte miestnosti v domácej knižnici</p>
   </div>
 
   <p><a class="btn" href="<?= $link->url('room.add') ?>">+ Pridať miestnosť</a></p>
@@ -22,8 +24,10 @@
       <article class="room-box">
         <div class="room-head">
           <h3><?= e($room->getName() ?? '') ?></h3>
-          <span class="room-floor">Poschodie: <?= $room->getFloorNumber() ?></span>
           <span class="room-floor">Počet kníh: <?= $bookCounts[$room->getId()] ?? 0 ?></span>
+<?php if ($user->isAdmin()) : ?>
+          <span class="room-floor">Vlastník: <?= e($owners[$room->getUserId()] ?? '—') ?></span>
+<?php endif ?>
         </div>
         <p class="room-desc"><?= e($room->getDescription() ?? 'Bez popisu') ?></p>
         <div class="room-buttons">

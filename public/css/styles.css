@@ -117,7 +117,7 @@ main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:2rem 1.5rem 3rem}
 }
 
 /* Moje miestnosti */
-input[type="text"],input[type="number"],textarea{font:inherit;font-size:.85rem;width:100%;padding:.55rem .7rem;
+input[type="text"],input[type="password"],input[type="number"],textarea{font:inherit;font-size:.85rem;width:100%;padding:.55rem .7rem;
   border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
 textarea{min-height:6rem;resize:vertical}
 .form-panel{background:var(--panel);border:1px solid var(--blue);padding:1.5rem;max-width:640px}
@@ -133,3 +133,26 @@ textarea{min-height:6rem;resize:vertical}
 .room-floor,.room-desc{font-size:.85rem;color:var(--muted)}
 .room-buttons{display:flex;flex-direction:row;gap:.5rem;margin-top:.4rem}
 .room-buttons form{display:flex;margin:0}
+
+/* Odhlásenie v menu */
+.main-nav form{margin:0}
+@media (max-width:640px){
+  .main-nav form .btn{width:100%;margin:.6rem 0;padding:.7rem}
+}
+
+/* Moje hodnotenia */
+.review-tools{display:flex;gap:.5rem;margin-bottom:1.5rem}
+.review-tools input{flex:1;min-width:0}
+.review-tools select{width:auto}
+.review-summary{margin-bottom:.8rem}
+.review-card{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;
+  border:1px solid var(--blue);padding:.8rem .9rem}
+.review-card[hidden]{display:none}
+.review-meta{display:flex;align-items:center;gap:.5rem;margin:.5rem 0}
+.review-meta .badge{margin:0}
+.review-text{font-size:.85rem;overflow-wrap:anywhere}
+.btn-danger{color:#8a3b2e}
+@media (max-width:640px){
+  .review-tools,.review-card{flex-direction:column;align-items:stretch}
+  .review-tools select{width:100%}
+}

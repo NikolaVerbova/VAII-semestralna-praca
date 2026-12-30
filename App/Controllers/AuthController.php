@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Configuration;
 use Exception;
 use Framework\Core\BaseController;
+use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 use Framework\Http\Responses\ViewResponse;
@@ -36,7 +37,7 @@ class AuthController extends BaseController
      * Authenticates a user and processes the login request.
      *
      * This action handles user login attempts. If the login form is submitted, it attempts to authenticate the user
-     * with the provided credentials. Upon successful login, the user is redirected to the admin dashboard.
+     * with the provided credentials. Upon successful login, the user is redirected to the home page.
      * If authentication fails, an error message is displayed on the login page.
      *
      * @return Response The response object which can either redirect on success or render the login view with
@@ -46,14 +47,17 @@ class AuthController extends BaseController
     public function login(Request $request): Response
     {
         $logged = null;
-        if ($request->hasValue('submit')) {
-            $logged = $this->app->getAuthenticator()->login($request->value('username'), $request->value('password'));
+        if ($request->isPost()) {
+            $logged = $this->app->getAuthenticator()->login(
+                trim((string)$request->post('username')),
+                (string)$request->post('password')
+            );
             if ($logged) {
-                return $this->redirect($this->url("admin.index"));
+                return $this->redirect($this->url("home.index"));
             }
         }
 
-        $message = $logged === false ? 'Bad username or password' : null;
+        $message = $logged === false ? 'Nesprávne meno alebo heslo.' : null;
         return $this->html(compact("message"));
     }
 
@@ -67,6 +71,9 @@ class AuthController extends BaseController
      */
     public function logout(Request $request): Response
     {
+        if (!$request->isPost()) {
+            throw new HttpException(405);
+        }
         $this->app->getAuthenticator()->logout();
         return $this->html();
     }

@@ -3,6 +3,7 @@
 /** @var \App\Models\Book $book */
 /** @var \App\Models\Room[] $rooms */
 /** @var string[] $errors */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 <main>
@@ -38,8 +39,8 @@
     </div>
     <div class="field">
       <label for="roomId">Miestnosť</label>
-      <select id="roomId" name="roomId">
-        <option value="">Bez miestnosti</option>
+      <select id="roomId" name="roomId"<?= $user->isAdmin() ? '' : ' required' ?>>
+        <option value=""><?= $user->isAdmin() ? 'Bez miestnosti' : 'Vyberte miestnosť' ?></option>
 <?php foreach ($rooms as $room) : ?>
         <option value="<?= $room->getId() ?>"<?= $book->getRoomId() === $room->getId() ? ' selected' : '' ?>>
           <?= e($room->getName() ?? '') ?>
