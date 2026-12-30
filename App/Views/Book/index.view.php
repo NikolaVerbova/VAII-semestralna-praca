@@ -92,8 +92,7 @@
                                 <span class="badge"><?= $book->isAvailable() ? 'Dostupné' : 'Vypožičané' ?></span>
                                 <?php if ($user->isLoggedIn() && $user->canManageRoom($room)) : ?>
                                 <div class="book-buttons">
-                                    <a class="btn btn-outline" href="<?= $link->url('book.edit',
-                                            ['id' => $book->getId()]) ?>">Upraviť</a>
+                                    <a class="btn btn-outline" href="<?= $link->url('book.edit', ['id' => $book->getId()]) ?>">Upraviť</a>
                                     <form method="post" action="<?= $link->url('book.delete') ?>">
                                         <input type="hidden" name="id" value="<?= $book->getId() ?>">
                                         <button class="btn btn-outline" type="submit">Zmazať</button>
