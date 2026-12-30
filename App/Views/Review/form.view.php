@@ -26,23 +26,23 @@
     <div class="field">
       <label for="bookId">Kniha</label>
       <select id="bookId" name="bookId" required <?= $review->getId() ? 'disabled' : '' ?>>
-<?php if (!$review->getId()) : ?>
+    <?php if (!$review->getId()) : ?>
         <option value="">Vyberte knihu</option>
-<?php endif ?>
-<?php foreach ($books as $book) : ?>
+    <?php endif ?>
+    <?php foreach ($books as $book) : ?>
         <option value="<?= $book->getId() ?>"<?= $review->getBookId() === $book->getId() ? ' selected' : '' ?>>
           <?= e($book->getTitle() . ' – ' . $book->getAuthor()) ?>
         </option>
-<?php endforeach ?>
+    <?php endforeach ?>
       </select>
     </div>
     <div class="field">
       <label for="rating">Hodnotenie</label>
       <select id="rating" name="rating" required>
         <option value="">Vyberte 1 až 5</option>
-<?php for ($i = 5; $i >= 1; $i--) : ?>
+    <?php for ($i = 5; $i >= 1; $i--) : ?>
         <option value="<?= $i ?>"<?= $review->getRating() === $i ? ' selected' : '' ?>><?= $i ?> z 5</option>
-<?php endfor ?>
+    <?php endfor ?>
       </select>
     </div>
     <div class="field">

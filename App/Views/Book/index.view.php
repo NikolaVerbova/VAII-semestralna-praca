@@ -64,7 +64,8 @@
                 <div class="sort">
                     <label for="sort">Zoradiť podľa</label>
                     <!-- JS: pridané value -->
-                    <select id="sort"><option value="title">Názov</option><option value="author">Autor</option><option value="year">Rok vydania</option></select>
+                    <select id="sort"><option value="title">Názov</option><option value="author">Autor</option>
+                        <option value="year">Rok vydania</option></select>
                     <small>Názov · Autor · Rok vydania</small>
                 </div>
             </div>
@@ -86,11 +87,13 @@
                                 <h3><?= e($book->getTitle() ?? '') ?></h3>
                                 <p class="author"><?= e($book->getAuthor() ?? '') ?></p>
                                 <p>Rok vydania: <?= $book->getPublishYear() ?? '—' ?></p>
-                                <p><?= e($room?->getName() ?? 'Bez miestnosti') ?> · <?= e($book->getShelf() ?? 'bez police') ?></p>
+                                <p><?= e($room?->getName() ?? 'Bez miestnosti') ?> · <?= e($book->getShelf()
+                                            ?? 'bez police') ?></p>
                                 <span class="badge"><?= $book->isAvailable() ? 'Dostupné' : 'Vypožičané' ?></span>
                                 <?php if ($user->isLoggedIn() && $user->canManageRoom($room)) : ?>
                                 <div class="book-buttons">
-                                    <a class="btn btn-outline" href="<?= $link->url('book.edit', ['id' => $book->getId()]) ?>">Upraviť</a>
+                                    <a class="btn btn-outline" href="<?= $link->url('book.edit',
+                                            ['id' => $book->getId()]) ?>">Upraviť</a>
                                     <form method="post" action="<?= $link->url('book.delete') ?>">
                                         <input type="hidden" name="id" value="<?= $book->getId() ?>">
                                         <button class="btn btn-outline" type="submit">Zmazať</button>

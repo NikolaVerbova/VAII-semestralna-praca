@@ -25,9 +25,9 @@
         <div class="room-head">
           <h3><?= e($room->getName() ?? '') ?></h3>
           <span class="room-floor">Počet kníh: <?= $bookCounts[$room->getId()] ?? 0 ?></span>
-<?php if ($user->isAdmin()) : ?>
+        <?php if ($user->isAdmin()) : ?>
           <span class="room-floor">Vlastník: <?= e($owners[$room->getUserId()] ?? '—') ?></span>
-<?php endif ?>
+        <?php endif ?>
         </div>
         <p class="room-desc"><?= e($room->getDescription() ?? 'Bez popisu') ?></p>
         <div class="room-buttons">

@@ -36,9 +36,10 @@
       <label for="userId">Vlastník</label>
       <select id="userId" name="userId">
         <option value="">Bez vlastníka</option>
-<?php foreach ($users as $owner) : ?>
-        <option value="<?= $owner->getId() ?>"<?= $room->getUserId() === $owner->getId() ? ' selected' : '' ?>><?= e($owner->getUsername()) ?></option>
-<?php endforeach ?>
+    <?php foreach ($users as $owner) : ?>
+        <option value="<?= $owner->getId() ?>"<?= $room->getUserId() === $owner->getId() ? ' selected' : '' ?>>
+            <?= e($owner->getUsername()) ?></option>
+    <?php endforeach ?>
       </select>
     </div>
 <?php endif ?>

@@ -34,8 +34,8 @@ $word = $count === 1 ? 'hodnotenie' : ($count >= 2 && $count <= 4 ? 'hodnotenia'
   <h2 class="review-summary"><?= $count ?> <?= $word ?> · priemer <?= number_format($average, 1, ',', '') ?> z 5</h2>
 
   <div class="room-stack" id="review-list">
-  <?php foreach ($reviews as $review) : ?>
-    <?php $book = $books[$review->getBookId()]; ?>
+    <?php foreach ($reviews as $review) : ?>
+        <?php $book = $books[$review->getBookId()]; ?>
     <article class="review-card" data-title="<?= e($book->getTitle()) ?>"
              data-date="<?= e($review->getCreatedAt()) ?>" data-rating="<?= $review->getRating() ?>">
       <div>
@@ -55,7 +55,7 @@ $word = $count === 1 ? 'hodnotenie' : ($count >= 2 && $count <= 4 ? 'hodnotenia'
         </form>
       </div>
     </article>
-  <?php endforeach ?>
+    <?php endforeach ?>
   </div>
   <p class="empty" id="review-empty" hidden>Žiadne hodnotenie nezodpovedá hľadaniu.</p>
   <script src="<?= $link->asset('js/reviews.js') ?>" defer></script>

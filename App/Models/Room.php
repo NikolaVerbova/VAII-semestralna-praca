@@ -49,5 +49,4 @@ class Room extends Model
     {
         $this->description = $description;
     }
-
 }

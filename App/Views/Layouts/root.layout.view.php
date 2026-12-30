@@ -37,9 +37,9 @@ $current = fn(string $controller) => $c === $controller ? ' aria-current="page"'
         <li><a href="<?= $link->url('room.index') ?>"<?= $current('room') ?>>Moje miestnosti</a></li>
         <li><a href="#">Moje vypožičané knihy</a></li>
         <li><a href="<?= $link->url('review.index') ?>"<?= $current('review') ?>>Moje hodnotenia</a></li>
-        <?php if ($user->isAdmin()) : ?>
+            <?php if ($user->isAdmin()) : ?>
         <li><a href="<?= $link->url('admin.index') ?>"<?= $current('admin') ?>>Správa používateľov</a></li>
-        <?php endif ?>
+            <?php endif ?>
         <li>
           <form method="post" action="<?= $link->url('auth.logout') ?>">
             <button class="btn" type="submit">Odhlásiť (<?= e($user->getName()) ?>)</button>
