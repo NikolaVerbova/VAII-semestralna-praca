@@ -3,6 +3,7 @@
 /** @var \App\Models\Book $book */
 /** @var \App\Models\Room[] $rooms */
 /** @var string[] $errors */
+/** @var int $returnRoom */
 /** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
@@ -22,6 +23,7 @@
 
   <form class="form-panel" method="post" action="<?= $link->url('book.save') ?>">
     <input type="hidden" name="id" value="<?= $book->getId() ?>">
+    <input type="hidden" name="returnRoom" value="<?= $returnRoom ?>">
     <div class="field">
       <label for="title">Názov</label>
       <input id="title" name="title" type="text" maxlength="150" required
@@ -53,16 +55,11 @@
       <input id="shelf" name="shelf" type="text" maxlength="30"
              value="<?= e($book->getShelf() ?? '') ?>">
     </div>
-    <div class="field">
-      <label for="isAvailable">Dostupnosť</label>
-      <select id="isAvailable" name="isAvailable">
-        <option value="1"<?= $book->isAvailable() ? ' selected' : '' ?>>Dostupná</option>
-        <option value="0"<?= $book->isAvailable() ? '' : ' selected' ?>>Vypožičaná</option>
-      </select>
-    </div>
     <div class="form-actions">
       <button class="btn" type="submit">Uložiť</button>
-      <a class="btn btn-outline" href="<?= $link->url('book.index') ?>">Späť</a>
+      <a class="btn btn-outline" href="<?= $returnRoom > 0
+          ? $link->url('room.show', ['id' => $returnRoom])
+          : $link->url('book.index') ?>">Späť</a>
     </div>
   </form>
 </main>

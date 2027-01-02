@@ -16,8 +16,8 @@ use Framework\Support\LinkGenerator;
     <div class="tiles">
       <a class="tile" href="<?= $link->url('book.index') ?>">Katalóg kníh</a>
       <?php if ($user->isLoggedIn()) : ?>
-      <a class="tile" href="#">Moje police</a>
-      <a class="tile" href="#">Vypožičané knihy</a>
+      <a class="tile" href="<?= $link->url('room.index')?>">Moje Miestnosti</a>
+      <a class="tile" href="<?= $link->url('loan.index')?>">Vypožičané knihy</a>
       <?php endif ?>
     </div>
   </section>

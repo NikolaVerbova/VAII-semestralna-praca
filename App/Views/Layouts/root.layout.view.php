@@ -35,7 +35,7 @@ $current = fn(string $controller) => $c === $controller ? ' aria-current="page"'
         <li><a href="<?= $link->url('book.index') ?>"<?= $current('book') ?>>Katalóg kníh</a></li>
         <?php if ($user->isLoggedIn()) : ?>
         <li><a href="<?= $link->url('room.index') ?>"<?= $current('room') ?>>Moje miestnosti</a></li>
-        <li><a href="#">Moje vypožičané knihy</a></li>
+        <li><a href="<?= $link->url('loan.index') ?>"<?= $current('loan') ?>>Moje vypožičané knihy</a></li>
         <li><a href="<?= $link->url('review.index') ?>"<?= $current('review') ?>>Moje hodnotenia</a></li>
             <?php if ($user->isAdmin()) : ?>
         <li><a href="<?= $link->url('admin.index') ?>"<?= $current('admin') ?>>Správa používateľov</a></li>

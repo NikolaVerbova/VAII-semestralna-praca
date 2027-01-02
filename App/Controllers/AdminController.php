@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\Book;
+use App\Models\Room;
 use App\Models\User;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
@@ -20,7 +22,10 @@ class AdminController extends BaseController
 
     public function index(Request $request): Response
     {
-        return $this->html(['users' => User::getAll(orderBy: '`username` asc')]);
+        return $this->html([
+            'users' => User::getAll(orderBy: '`username` asc'),
+            'rooms' => Room::getAll(orderBy: '`name` asc'),
+        ]);
     }
 
     public function add(Request $request): Response
@@ -88,8 +93,49 @@ class AdminController extends BaseController
         if ($account->getId() === $this->user->getId()) {
             throw new HttpException(403);
         }
+        // knihy zmazaného používateľa sa vrátia, inak by ostali navždy vypožičané
+        foreach (Book::getAll('`borrowedBy` = ?', [$account->getId()]) as $book) {
+            $book->giveBack();
+        }
         $account->delete();
         return $this->redirect($this->url('admin.index'));
+    }
+
+    /** Priradí miestnosť používateľovi (predchádzajúci vlastník o ňu príde) */
+    public function addRoom(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            throw new HttpException(405);
+        }
+        $account = $this->getUserOr404((int)$request->post('id'));
+        $room = $this->getRoomOr404((int)$request->post('roomId'));
+        $room->setUserId($account->getId());
+        $room->save();
+        return $this->redirect($this->url('admin.index'));
+    }
+
+    /** Odoberie miestnosť používateľovi, miestnosť ostane bez vlastníka */
+    public function removeRoom(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            throw new HttpException(405);
+        }
+        $account = $this->getUserOr404((int)$request->post('id'));
+        $room = $this->getRoomOr404((int)$request->post('roomId'));
+        if ($room->getUserId() === $account->getId()) {
+            $room->setUserId(null);
+            $room->save();
+        }
+        return $this->redirect($this->url('admin.index'));
+    }
+
+    private function getRoomOr404(int $id): Room
+    {
+        $room = Room::getOne($id);
+        if ($room === null) {
+            throw new HttpException(404);
+        }
+        return $room;
     }
 
     private function getUserOr404(int $id): User

@@ -50,6 +50,17 @@ class RoomController extends BaseController
         ]);
     }
 
+    /** Knihy v miestnosti zoradené podľa políc, knihy bez police na konci */
+    public function show(Request $request): Response
+    {
+        $room = $this->getRoomOr404((int)$request->value('id'));
+
+        return $this->html([
+            'room' => $room,
+            'books' => Book::getAll('`roomId` = ?', [$room->getId()], '`shelf` IS NULL, `shelf` asc, `title` asc'),
+        ]);
+    }
+
     /** Prázdny formulár (Create) */
     public function add(Request $request): Response
     {

@@ -31,6 +31,7 @@
         </div>
         <p class="room-desc"><?= e($room->getDescription() ?? 'Bez popisu') ?></p>
         <div class="room-buttons">
+          <a class="btn" href="<?= $link->url('room.show', ['id' => $room->getId()]) ?>">Zobraziť</a>
           <a class="btn btn-outline" href="<?= $link->url('room.edit', ['id' => $room->getId()]) ?>">Upraviť</a>
           <form method="post" action="<?= $link->url('room.delete') ?>">
             <input type="hidden" name="id" value="<?= $room->getId() ?>">

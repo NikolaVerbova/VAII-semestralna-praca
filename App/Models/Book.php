@@ -16,6 +16,8 @@ class Book extends Model
     protected ?string $shelf = null;
     protected ?int $isAvailable = 1;
     protected ?int $roomId = null;
+    protected ?int $borrowedBy = null;
+    protected ?string $borrowedAt = null;
 
     public function getId(): ?int
     {
@@ -67,9 +69,36 @@ class Book extends Model
         return (int)$this->isAvailable === 1;
     }
 
-    public function setAvailable(bool $available): void
+    public function getBorrowedBy(): ?int
     {
-        $this->isAvailable = $available ? 1 : 0;
+        return $this->borrowedBy;
+    }
+
+    public function getBorrowedAt(): ?string
+    {
+        return $this->borrowedAt;
+    }
+
+    /**
+     * Vypožičia voľnú knihu. Podmienka `isAvailable` = 1 priamo v UPDATE zabráni tomu,
+     * aby si tú istú knihu naraz vypožičali dvaja používatelia.
+     */
+    public static function borrow(int $bookId, int $userId): void
+    {
+        self::executeRawSQL(
+            'UPDATE `books` SET `isAvailable` = 0, `borrowedBy` = ?, `borrowedAt` = ? '
+            . 'WHERE `id` = ? AND `isAvailable` = 1',
+            [$userId, date('Y-m-d H:i:s'), $bookId]
+        );
+    }
+
+    /** Vráti knihu, bude opäť voľná pre všetkých */
+    public function giveBack(): void
+    {
+        $this->isAvailable = 1;
+        $this->borrowedBy = null;
+        $this->borrowedAt = null;
+        $this->save();
     }
 
     public function getRoomId(): ?int

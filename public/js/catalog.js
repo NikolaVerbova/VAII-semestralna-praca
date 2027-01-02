@@ -5,6 +5,9 @@ function normalize(text) {
     return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+/** Hodnota voľby „Moje miestnosti“ vo filtri miestností. */
+const MY_ROOMS = '__mine';
+
 /** Jedna kniha v katalógu – drží dáta z data-* atribútov a svoj DOM prvok. */
 class Book {
     constructor(element) {
@@ -16,12 +19,15 @@ class Book {
         this.room = data.room ?? '';
         this.shelf = data.shelf ?? '';
         this.available = data.available === '1';
+        this.mine = data.mine === '1';
         this.searchText = normalize(`${this.title} ${this.author}`);
     }
 
     matches(filters) {
         if (filters.query && !this.searchText.includes(filters.query)) return false;
-        if (filters.room && this.room !== filters.room) return false;
+        if (filters.room === MY_ROOMS) {
+            if (!this.mine) return false;
+        } else if (filters.room && this.room !== filters.room) return false;
         if (filters.shelf && this.shelf !== filters.shelf) return false;
         if (filters.availability === 'available' && !this.available) return false;
         if (filters.availability === 'borrowed' && this.available) return false;
@@ -91,7 +97,9 @@ class BookCatalog {
 
     /** Zobrazí v zozname políc len tie, ktoré patria do vybranej miestnosti. */
     updateShelfOptions() {
-        const allowed = this.shelvesByRoom.get(this.roomSelect.value);
+        const allowed = this.roomSelect.value === MY_ROOMS
+            ? new Set(this.books.filter((book) => book.mine).map((book) => book.shelf))
+            : this.shelvesByRoom.get(this.roomSelect.value);
         for (const option of this.shelfSelect.options) {
             if (option.value === '') continue;
             const visible = !this.roomSelect.value || (allowed && allowed.has(option.value));

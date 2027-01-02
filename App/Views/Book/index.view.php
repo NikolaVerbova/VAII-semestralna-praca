@@ -12,7 +12,7 @@
     </div>
 
 <?php if ($user->isLoggedIn()) : ?>
-    <p><a class="btn" href="<?= $link->url('book.add') ?>">+ Pridať knihu</a></p>
+    <p class="add-button"><a class="btn" href="<?= $link->url('book.add') ?>">+ Pridať knihu</a></p>
 <?php endif ?>
 
     <form class="search" action="#" role="search">
@@ -29,6 +29,9 @@
                     <label for="room">Miestnosť</label>
                     <select id="room">
                         <option value="">Všetky miestnosti</option> <!-- JS: value="" -->
+                        <?php if ($user->isLoggedIn()) : ?>
+                        <option value="__mine">Moje miestnosti</option>
+                        <?php endif ?>
                         <option>Obývačka</option>
                         <option>Detská izba</option>
                         <option>Pracovňa</option>
@@ -82,7 +85,8 @@
                             data-year="<?= $book->getPublishYear() ?? '' ?>"
                             data-room="<?= e($room?->getName() ?? '') ?>"
                             data-shelf="<?= e($book->getShelf() ?? '') ?>"
-                            data-available="<?= $book->isAvailable() ? '1' : '0' ?>">
+                            data-available="<?= $book->isAvailable() ? '1' : '0' ?>"
+                            data-mine="<?= $user->isLoggedIn() && $room?->getUserId() === $user->getId() ? '1' : '0' ?>">
                             <article class="book-card">
                                 <h3><?= e($book->getTitle() ?? '') ?></h3>
                                 <p class="author"><?= e($book->getAuthor() ?? '') ?></p>
@@ -98,6 +102,12 @@
                                         <button class="btn btn-outline" type="submit">Zmazať</button>
                                     </form>
                                 </div>
+                                <?php endif ?>
+                                <?php if ($user->isLoggedIn() && $book->isAvailable()) : ?>
+                                <form class="borrow-form" method="post" action="<?= $link->url('loan.borrow') ?>">
+                                    <input type="hidden" name="id" value="<?= $book->getId() ?>">
+                                    <button class="btn" type="submit">Vypožičať</button>
+                                </form>
                                 <?php endif ?>
                             </article></li>
                     <?php endforeach ?>

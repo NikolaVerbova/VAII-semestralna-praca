@@ -14,7 +14,7 @@ $word = $count === 1 ? 'hodnotenie' : ($count >= 2 && $count <= 4 ? 'hodnotenia'
     <p class="subtitle">Prezrite si, upravte alebo odstráňte svoje hodnotenia kníh.</p>
   </div>
 
-  <p><a class="btn" href="<?= $link->url('review.add') ?>">+ Pridať hodnotenie</a></p>
+  <p class="add-button"><a class="btn" href="<?= $link->url('review.add') ?>">+ Pridať hodnotenie</a></p>
 
 <?php if ($count === 0) : ?>
   <p class="empty">Zatiaľ nemáte žiadne hodnotenie.</p>

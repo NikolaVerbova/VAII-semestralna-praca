@@ -32,14 +32,14 @@ class BookController extends BaseController
     /** Prázdny formulár (Create) */
     public function add(Request $request): Response
     {
-        return $this->form(new Book());
+        return $this->form($request, new Book());
     }
 
     /** Predvyplnený formulár (Update) */
     public function edit(Request $request): Response
     {
         $book = $this->getBookOr404((int)$request->value('id'));
-        return $this->form($book);
+        return $this->form($request, $book);
     }
 
     /** Uloženie novej alebo upravenej knihy */
@@ -61,16 +61,15 @@ class BookController extends BaseController
         $book->setAuthor(trim((string)$request->post('author')));
         $book->setPublishYear($year === false ? null : $year);
         $book->setShelf($shelf === '' ? null : $shelf);
-        $book->setAvailable((string)$request->post('isAvailable') === '1');
         $book->setRoomId($roomId > 0 ? $roomId : null);
 
         $errors = $this->validate($book, $year !== false);
         if (count($errors) > 0) {
-            return $this->form($book, $errors);
+            return $this->form($request, $book, $errors);
         }
 
         $book->save();
-        return $this->redirect($this->url('book.index'));
+        return $this->redirectBack($request);
     }
 
     /** Zmazanie knihy (Delete) */
@@ -81,7 +80,7 @@ class BookController extends BaseController
         }
         $book = $this->getBookOr404((int)$request->post('id'));
         $book->delete();
-        return $this->redirect($this->url('book.index'));
+        return $this->redirectBack($request);
     }
 
     private function getBookOr404(int $id): Book
@@ -98,12 +97,22 @@ class BookController extends BaseController
     }
 
     /** Formulár ponúka iba miestnosti, ktoré môže používateľ spravovať */
-    private function form(Book $book, array $errors = []): Response
+    private function form(Request $request, Book $book, array $errors = []): Response
     {
         $rooms = $this->user->isAdmin()
             ? Room::getAll(orderBy: '`name` asc')
             : Room::getAll('`userId` = ?', [$this->user->getId()], '`name` asc');
-        return $this->html(compact('book', 'rooms', 'errors'), 'form');
+        $returnRoom = (int)$request->value('returnRoom');
+        return $this->html(compact('book', 'rooms', 'errors', 'returnRoom'), 'form');
+    }
+
+    /** Po zmene knihy sa vráti do miestnosti, z ktorej používateľ prišiel, inak do katalógu */
+    private function redirectBack(Request $request): Response
+    {
+        $returnRoom = (int)$request->value('returnRoom');
+        return $this->redirect($returnRoom > 0
+            ? $this->url('room.show', ['id' => $returnRoom])
+            : $this->url('book.index'));
     }
 
     /** Miestnosti indexované podľa id, aby sa dal rýchlo zistiť názov miestnosti knihy */
