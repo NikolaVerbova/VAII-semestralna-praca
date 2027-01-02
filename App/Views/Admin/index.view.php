@@ -17,9 +17,9 @@ use App\Models\User;
 
     <div class="room-stack">
     <?php $usernames = [];
-        foreach ($users as $owner) {
-                $usernames[$owner->getId()] = $owner->getUsername();
-        } ?>
+    foreach ($users as $owner) {
+        $usernames[$owner->getId()] = $owner->getUsername();
+    } ?>
     <?php foreach ($users as $account) : ?>
                 <?php $own = array_filter($rooms, fn($room) => $room->getUserId() === $account->getId());
                 $others = array_filter($rooms, fn($room) => $room->getUserId() !== $account->getId()); ?>
