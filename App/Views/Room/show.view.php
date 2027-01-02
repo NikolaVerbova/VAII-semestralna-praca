@@ -27,7 +27,7 @@
         </tr>
       </thead>
       <tbody>
-  <?php foreach ($books as $book) : ?>
+    <?php foreach ($books as $book) : ?>
         <tr>
           <td><?= e($book->getTitle() ?? '') ?></td>
           <td><?= e($book->getAuthor() ?? '') ?></td>
@@ -45,7 +45,7 @@
             </div>
           </td>
         </tr>
-  <?php endforeach ?>
+    <?php endforeach ?>
       </tbody>
     </table>
   </div>

@@ -17,23 +17,23 @@ use App\Models\User;
 
   <div class="room-stack">
   <?php $usernames = [];
-  foreach ($users as $owner) {
-      $usernames[$owner->getId()] = $owner->getUsername();
-  } ?>
+    foreach ($users as $owner) {
+        $usernames[$owner->getId()] = $owner->getUsername();
+    } ?>
   <?php foreach ($users as $account) : ?>
-    <?php $own = array_filter($rooms, fn($room) => $room->getUserId() === $account->getId());
-    $others = array_filter($rooms, fn($room) => $room->getUserId() !== $account->getId()); ?>
+        <?php $own = array_filter($rooms, fn($room) => $room->getUserId() === $account->getId());
+        $others = array_filter($rooms, fn($room) => $room->getUserId() !== $account->getId()); ?>
     <article class="room-box">
       <div class="room-head">
         <h3><?= e($account->getUsername()) ?></h3>
         <span class="room-floor"><?= e(User::ROLES[$account->getRole()] ?? '') ?></span>
       </div>
 
-      <?php if (count($own) === 0) : ?>
+        <?php if (count($own) === 0) : ?>
       <p class="room-desc">Žiadne pridelené miestnosti.</p>
-      <?php else : ?>
+        <?php else : ?>
       <ul class="user-rooms">
-        <?php foreach ($own as $room) : ?>
+          <?php foreach ($own as $room) : ?>
         <li>
           <form method="post" action="<?= $link->url('admin.removeRoom') ?>">
             <input type="hidden" name="id" value="<?= $account->getId() ?>">
@@ -43,23 +43,23 @@ use App\Models\User;
                     aria-label="Odobrať miestnosť <?= e($room->getName()) ?>">Odobrať</button>
           </form>
         </li>
-        <?php endforeach ?>
+          <?php endforeach ?>
       </ul>
       <?php endif ?>
 
-      <?php if (count($others) > 0) : ?>
+        <?php if (count($others) > 0) : ?>
       <form class="add-room" method="post" action="<?= $link->url('admin.addRoom') ?>">
         <input type="hidden" name="id" value="<?= $account->getId() ?>">
         <select name="roomId" required aria-label="Miestnosť pre <?= e($account->getUsername()) ?>">
           <option value="">Vyberte miestnosť</option>
-          <?php foreach ($others as $room) : ?>
+            <?php foreach ($others as $room) : ?>
           <option value="<?= $room->getId() ?>"><?= e($room->getName()) ?> (<?=
               e($usernames[$room->getUserId()] ?? 'bez vlastníka') ?>)</option>
-          <?php endforeach ?>
+            <?php endforeach ?>
         </select>
         <button class="btn" type="submit">Pridať miestnosť</button>
       </form>
-      <?php endif ?>
+        <?php endif ?>
 
       <div class="room-buttons">
         <a class="btn btn-outline" href="<?= $link->url('admin.edit', ['id' => $account->getId()]) ?>">Upraviť</a>

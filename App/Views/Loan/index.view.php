@@ -27,7 +27,7 @@
           </tr>
         </thead>
         <tbody>
-  <?php foreach ($books as $book) : ?>
+    <?php foreach ($books as $book) : ?>
           <tr>
             <td><?= e($book->getTitle()) ?><small><?= e($book->getAuthor()) ?></small></td>
             <td><?= e($rooms[$book->getRoomId()] ?? 'Bez miestnosti') ?></td>
@@ -40,7 +40,7 @@
               </form>
             </td>
           </tr>
-  <?php endforeach ?>
+    <?php endforeach ?>
         </tbody>
       </table>
     </div>

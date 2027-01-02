@@ -86,7 +86,7 @@
                             data-room="<?= e($room?->getName() ?? '') ?>"
                             data-shelf="<?= e($book->getShelf() ?? '') ?>"
                             data-available="<?= $book->isAvailable() ? '1' : '0' ?>"
-                            data-mine="<?= $user->isLoggedIn() && $room?->getUserId() === $user->getId() ? '1' : '0' ?>">
+                            data-mine="<?= $user->isLoggedIn() && $room?->getUserId() === $user->getId() ? '1':'0' ?>">
                             <article class="book-card">
                                 <h3><?= e($book->getTitle() ?? '') ?></h3>
                                 <p class="author"><?= e($book->getAuthor() ?? '') ?></p>
