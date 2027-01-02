@@ -33,7 +33,7 @@ use App\Models\User;
       <p class="room-desc">Žiadne pridelené miestnosti.</p>
         <?php else : ?>
       <ul class="user-rooms">
-          <?php foreach ($own as $room) : ?>
+            <?php foreach ($own as $room) : ?>
         <li>
           <form method="post" action="<?= $link->url('admin.removeRoom') ?>">
             <input type="hidden" name="id" value="<?= $account->getId() ?>">
@@ -43,9 +43,9 @@ use App\Models\User;
                     aria-label="Odobrať miestnosť <?= e($room->getName()) ?>">Odobrať</button>
           </form>
         </li>
-          <?php endforeach ?>
+            <?php endforeach ?>
       </ul>
-      <?php endif ?>
+        <?php endif ?>
 
         <?php if (count($others) > 0) : ?>
       <form class="add-room" method="post" action="<?= $link->url('admin.addRoom') ?>">
