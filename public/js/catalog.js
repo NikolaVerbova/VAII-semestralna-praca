@@ -1,155 +1,104 @@
 'use strict';
 
-/** Odstráni diakritiku a zmení text na malé písmená (pre vyhľadávanie). */
-function normalize(text) {
-    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-}
-
-/** Hodnota voľby „Moje miestnosti“ vo filtri miestností. */
-const MY_ROOMS = '__mine';
-
-/** Jedna kniha v katalógu – drží dáta z data-* atribútov a svoj DOM prvok. */
-class Book {
-    constructor(element) {
-        const data = element.dataset;
-        this.element = element;
-        this.title = data.title ?? '';
-        this.author = data.author ?? '';
-        this.year = data.year ? parseInt(data.year, 10) : null;
-        this.room = data.room ?? '';
-        this.shelf = data.shelf ?? '';
-        this.available = data.available === '1';
-        this.mine = data.mine === '1';
-        this.searchText = normalize(`${this.title} ${this.author}`);
-    }
-
-    matches(filters) {
-        if (filters.query && !this.searchText.includes(filters.query)) return false;
-        if (filters.room === MY_ROOMS) {
-            if (!this.mine) return false;
-        } else if (filters.room && this.room !== filters.room) return false;
-        if (filters.shelf && this.shelf !== filters.shelf) return false;
-        if (filters.availability === 'available' && !this.available) return false;
-        if (filters.availability === 'borrowed' && this.available) return false;
-        return true;
-    }
-
-    setVisible(visible) {
-        this.element.style.display = visible ? '' : 'none';
-    }
-}
-
-/** Riadi filtrovanie, triedenie a vykresľovanie katalógu kníh. */
+/** Katalóg kníh – knihy sa filtrujú a zoraďujú na serveri a načítavajú cez AJAX. */
 class BookCatalog {
-    constructor() {
-        this.grid = document.querySelector('.book-grid');
-        this.books = [...this.grid.children].map((li) => new Book(li));
-        this.collator = new Intl.Collator('sk');
-
-        this.searchForm = document.querySelector('form.search');
+    constructor(root) {
+        this.url = root.dataset.url;
+        this.list = document.getElementById('books');
+        this.template = document.getElementById('book-template');
+        this.searchForm = document.getElementById('search');
         this.searchInput = document.getElementById('q');
-        this.filterForm = document.querySelector('form.filters');
-        this.roomSelect = document.getElementById('room');
+        this.filterForm = document.getElementById('filters');
         this.shelfSelect = document.getElementById('shelf');
         this.sortSelect = document.getElementById('sort');
         this.counter = document.getElementById('result-count');
         this.noResults = document.getElementById('no-results');
+        this.request = null;
+        this.timer = null;
 
-        this.shelvesByRoom = this.buildShelfMap();
         this.bindEvents();
-        this.update();
-    }
-
-    /** Zistí, ktoré police sa nachádzajú v ktorej miestnosti (z dát kníh). */
-    buildShelfMap() {
-        const map = new Map();
-        for (const book of this.books) {
-            if (!map.has(book.room)) map.set(book.room, new Set());
-            map.get(book.room).add(book.shelf);
-        }
-        return map;
+        this.load();
     }
 
     bindEvents() {
-        //this.searchInput.addEventListener('input', () => this.update());
-        this.searchInput.addEventListener('input', () => { if (this.searchInput.value === '') this.update();});
-        this.searchForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            this.update();
+        this.searchForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.load();
         });
-        this.searchForm.querySelector('button').addEventListener('click', () => this.update());
-
-        this.roomSelect.addEventListener('change', () => {
-            this.updateShelfOptions();
-            this.update();
+        // počas písania počkáme chvíľu, aby sa neposielala požiadavka po každom písmene
+        this.searchInput.addEventListener('input', () => {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.load(), 300);
         });
-        this.filterForm.addEventListener('change', () => this.update());
+        this.filterForm.addEventListener('change', (event) => {
+            if (event.target.name === 'room') this.shelfSelect.value = '';
+            this.load();
+        });
         this.filterForm.addEventListener('reset', () => {
-            // reset formulára prebehne až po udalosti, preto setTimeout
+            // hodnoty sa obnovia až po udalosti reset
             setTimeout(() => {
                 this.searchInput.value = '';
-                this.updateShelfOptions();
-                this.update();
-            }, 0);
+                this.load();
+            });
         });
-        this.sortSelect.addEventListener('change', () => this.update());
+        this.sortSelect.addEventListener('change', () => this.load());
+        document.addEventListener('books:changed', () => this.load());
     }
 
-    /** Zobrazí v zozname políc len tie, ktoré patria do vybranej miestnosti. */
-    updateShelfOptions() {
-        const allowed = this.roomSelect.value === MY_ROOMS
-            ? new Set(this.books.filter((book) => book.mine).map((book) => book.shelf))
-            : this.shelvesByRoom.get(this.roomSelect.value);
-        for (const option of this.shelfSelect.options) {
-            if (option.value === '') continue;
-            const visible = !this.roomSelect.value || (allowed && allowed.has(option.value));
-            option.hidden = !visible;
-            option.disabled = !visible;
+    async load() {
+        const url = new URL(this.url, window.location.href);
+        const params = new FormData(this.filterForm);
+        params.set('q', this.searchInput.value);
+        params.set('sort', this.sortSelect.value);
+        for (const [name, value] of params) url.searchParams.set(name, value);
+
+        // staršia nedokončená požiadavka by mohla prepísať novší výsledok
+        this.request?.abort();
+        this.request = new AbortController();
+        try {
+            const data = await fetchJson(url, { signal: this.request.signal });
+            this.renderShelves(data.shelves);
+            this.renderBooks(data.books);
+        } catch (error) {
+            if (error.name !== 'AbortError') showStatus('Knihy sa nepodarilo načítať.');
         }
-        const selected = this.shelfSelect.selectedOptions[0];
-        if (selected && selected.disabled) this.shelfSelect.value = '';
     }
 
-    readFilters() {
-        const availability = this.filterForm.querySelector('input[name="avail"]:checked');
-        return {
-            query: normalize(this.searchInput.value),
-            room: this.roomSelect.value,
-            shelf: this.shelfSelect.value,
-            availability: availability ? availability.value : 'all',
-        };
+    renderShelves(shelves) {
+        const selected = this.shelfSelect.value;
+        const first = this.shelfSelect.options[0];
+        this.shelfSelect.replaceChildren(first, ...shelves.map((shelf) => new Option(shelf.label, shelf.id)));
+        this.shelfSelect.value = shelves.some((shelf) => String(shelf.id) === selected) ? selected : '';
     }
 
-    compare(a, b, key) {
-        if (key === 'year') {
-            if (a.year === null && b.year === null) return 0;
-            if (a.year === null) return 1;   // knihy bez roku idú na koniec
-            if (b.year === null) return -1;
-            return a.year - b.year;
+    renderBooks(books) {
+        this.list.replaceChildren(...books.map((book) => this.createCard(book)));
+        this.counter.textContent = books.length;
+        this.noResults.hidden = books.length > 0;
+    }
+
+    /** Údaje vkladáme cez textContent, takže sa nikdy nevykonajú ako HTML. */
+    createCard(book) {
+        const card = this.template.content.firstElementChild.cloneNode(true);
+        const field = (name) => card.querySelector(`[data-field="${name}"]`);
+
+        field('title').textContent = book.title;
+        field('author').textContent = book.author;
+        field('year').textContent = book.year ?? '—';
+        field('place').textContent = book.room ? `${book.room} · ${book.shelf}` : 'Nezaradená';
+        field('status').textContent = book.available ? 'Dostupné' : 'Vypožičané';
+
+        // tlačidlá šablóna obsahuje iba pre prihláseného používateľa
+        const buttons = card.querySelector('.book-buttons');
+        if (buttons) {
+            card.querySelectorAll('input[name="id"]').forEach((input) => { input.value = book.id; });
+            field('edit').href = book.editUrl;
+            field('edit').hidden = !book.canEdit;
+            buttons.querySelector('form').hidden = !book.canDelete;
+            card.querySelector('.borrow-form').hidden = !book.available;
         }
-        return this.collator.compare(a[key], b[key]);
-    }
-
-    /** Prepočíta zobrazenie: filtrovanie, triedenie, počítadlo. */
-    update() {
-        const filters = this.readFilters();
-        const key = this.sortSelect.value;
-        const sorted = [...this.books].sort((a, b) => this.compare(a, b, key));
-
-        let visibleCount = 0;
-        for (const book of sorted) {
-            const visible = book.matches(filters);
-            book.setVisible(visible);
-            this.grid.appendChild(book.element); // zmení poradie v DOM
-            if (visible) visibleCount++;
-        }
-
-        this.counter.textContent = visibleCount;
-        this.noResults.style.display = visibleCount === 0 ? '' : 'none';
+        return card;
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    // bez kníh sa nevykreslí .book-grid, a teda nie je čo filtrovať
-    if (document.querySelector('.book-grid')) new BookCatalog();
-});
+new BookCatalog(document.getElementById('catalog'));

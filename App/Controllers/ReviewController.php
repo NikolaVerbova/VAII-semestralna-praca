@@ -2,9 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Controllers\AppController;
 use App\Models\Book;
 use App\Models\Review;
-use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
@@ -12,20 +12,11 @@ use Framework\Http\Responses\Response;
 /**
  * Moje hodnotenia: každý prihlásený pracuje iba so svojimi hodnoteniami (platí aj pre admina).
  */
-class ReviewController extends BaseController
+class ReviewController extends AppController
 {
-    public function authorize(Request $request, string $action): bool
-    {
-        return $this->user->isLoggedIn();
-    }
-
     public function index(Request $request): Response
     {
-        $books = [];
-        foreach (Book::getAll() as $book) {
-            $books[$book->getId()] = $book;
-        }
-        return $this->html(['reviews' => $this->myReviews(), 'books' => $books]);
+        return $this->html(['reviews' => $this->myReviews(), 'books' => $this->allById(Book::class)]);
     }
 
     public function add(Request $request): Response
@@ -40,9 +31,7 @@ class ReviewController extends BaseController
 
     public function save(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
+        $this->requirePost($request);
 
         $id = (int)$request->post('id');
         $errors = [];
@@ -83,9 +72,7 @@ class ReviewController extends BaseController
 
     public function delete(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
+        $this->requirePost($request);
         $this->getOwnReview((int)$request->post('id'))->delete();
         return $this->redirect($this->url('review.index'));
     }
@@ -98,10 +85,7 @@ class ReviewController extends BaseController
 
     private function getOwnReview(int $id): Review
     {
-        $review = Review::getOne($id);
-        if ($review === null) {
-            throw new HttpException(404);
-        }
+        $review = $this->findOr404(Review::class, $id);
         if ($review->getUserId() !== $this->user->getId()) {
             throw new HttpException(403);
         }

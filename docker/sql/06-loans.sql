@@ -6,16 +6,11 @@ ALTER TABLE `books`
         ON DELETE SET NULL ON UPDATE CASCADE;
 
 UPDATE `books`
-SET `isAvailable` = 0,
-    `borrowedBy`  = (SELECT `id` FROM `users` WHERE `username` = 'nikola'),
+SET `borrowedBy` = (SELECT `id` FROM `users` WHERE `username` = 'nikola'),
     `borrowedAt`  = '2026-12-20'
 WHERE `title` = 'Harry Potter a Kameň mudrcov';
 
 UPDATE `books`
-SET `isAvailable` = 0,
-    `borrowedBy`  = (SELECT `id` FROM `users` WHERE `username` = 'nikola'),
+SET `borrowedBy` = (SELECT `id` FROM `users` WHERE `username` = 'nikola'),
     `borrowedAt`  = '2026-12-28'
 WHERE `title` = 'Pýcha a predsudok';
-
--- kniha bez vypožičiavateľa nemôže ostať vypožičaná, nemal by ju kto vrátiť
-UPDATE `books` SET `isAvailable` = 1 WHERE `borrowedBy` IS NULL;

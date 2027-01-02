@@ -2,10 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Controllers\AppController;
 use App\Models\Book;
 use App\Models\Room;
 use App\Models\User;
-use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
@@ -13,7 +13,7 @@ use Framework\Http\Responses\Response;
 /**
  * Správa používateľských účtov – prístupná iba administrátorovi.
  */
-class AdminController extends BaseController
+class AdminController extends AppController
 {
     public function authorize(Request $request, string $action): bool
     {
@@ -35,17 +35,15 @@ class AdminController extends BaseController
 
     public function edit(Request $request): Response
     {
-        return $this->html(['account' => $this->getUserOr404((int)$request->value('id')), 'errors' => []], 'form');
+        return $this->html(['account' => $this->findOr404(User::class, (int)$request->value('id')), 'errors' => []], 'form');
     }
 
     public function save(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
+        $this->requirePost($request);
 
         $id = (int)$request->post('id');
-        $account = $id > 0 ? $this->getUserOr404($id) : new User();
+        $account = $id > 0 ? $this->findOr404(User::class, $id) : new User();
         $username = trim((string)$request->post('username'));
         $password = (string)$request->post('password');
         $role = (string)$request->post('role');
@@ -86,10 +84,8 @@ class AdminController extends BaseController
 
     public function delete(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
-        $account = $this->getUserOr404((int)$request->post('id'));
+        $this->requirePost($request);
+        $account = $this->findOr404(User::class, (int)$request->post('id'));
         if ($account->getId() === $this->user->getId()) {
             throw new HttpException(403);
         }
@@ -104,11 +100,9 @@ class AdminController extends BaseController
     /** Priradí miestnosť používateľovi (predchádzajúci vlastník o ňu príde) */
     public function addRoom(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
-        $account = $this->getUserOr404((int)$request->post('id'));
-        $room = $this->getRoomOr404((int)$request->post('roomId'));
+        $this->requirePost($request);
+        $account = $this->findOr404(User::class, (int)$request->post('id'));
+        $room = $this->findOr404(Room::class, (int)$request->post('roomId'));
         $room->setUserId($account->getId());
         $room->save();
         return $this->redirect($this->url('admin.index'));
@@ -117,33 +111,13 @@ class AdminController extends BaseController
     /** Odoberie miestnosť používateľovi, miestnosť ostane bez vlastníka */
     public function removeRoom(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
-        $account = $this->getUserOr404((int)$request->post('id'));
-        $room = $this->getRoomOr404((int)$request->post('roomId'));
+        $this->requirePost($request);
+        $account = $this->findOr404(User::class, (int)$request->post('id'));
+        $room = $this->findOr404(Room::class, (int)$request->post('roomId'));
         if ($room->getUserId() === $account->getId()) {
             $room->setUserId(null);
             $room->save();
         }
         return $this->redirect($this->url('admin.index'));
-    }
-
-    private function getRoomOr404(int $id): Room
-    {
-        $room = Room::getOne($id);
-        if ($room === null) {
-            throw new HttpException(404);
-        }
-        return $room;
-    }
-
-    private function getUserOr404(int $id): User
-    {
-        $user = User::getOne($id);
-        if ($user === null) {
-            throw new HttpException(404);
-        }
-        return $user;
     }
 }

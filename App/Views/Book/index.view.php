@@ -1,6 +1,5 @@
 <?php
 
-/** @var \App\Models\Book[] $books */
 /** @var \App\Models\Room[] $rooms */
 /** @var \Framework\Support\LinkGenerator $link */
 /** @var \Framework\Auth\AppUser $user */
@@ -15,44 +14,37 @@
     <p class="add-button"><a class="btn" href="<?= $link->url('book.add') ?>">+ Pridať knihu</a></p>
 <?php endif ?>
 
-    <form class="search" action="#" role="search">
+    <form class="search" id="search" role="search">
         <label for="q" class="visually-hidden">Vyhľadať podľa názvu alebo autora</label>
-        <input id="q" type="search" placeholder="Vyhľadať podľa názvu alebo autora…">
-        <button class="btn" type="button">Hľadať</button>
+        <input id="q" name="q" type="search" maxlength="150" placeholder="Vyhľadať podľa názvu alebo autora…">
+        <button class="btn" type="submit">Hľadať</button>
     </form>
 
-    <div class="catalog">
+    <div class="catalog" id="catalog" data-url="<?= $link->url('book.search') ?>">
         <aside aria-label="Filtre">
-            <form class="filters" action="#">
+            <form class="filters" id="filters">
                 <h2>Filtre</h2>
                 <div class="field">
                     <label for="room">Miestnosť</label>
-                    <select id="room">
-                        <option value="">Všetky miestnosti</option> <!-- JS: value="" -->
-                        <?php if ($user->isLoggedIn()) : ?>
-                        <option value="__mine">Moje miestnosti</option>
-                        <?php endif ?>
-                        <option>Obývačka</option>
-                        <option>Detská izba</option>
-                        <option>Pracovňa</option>
-                        <option>Spálňa</option>
+                    <select id="room" name="room">
+                        <option value="">Všetky miestnosti</option>
+                        <option value="none">Nezaradené</option>
+<?php if ($user->isLoggedIn()) : ?>
+                        <option value="mine">Moje miestnosti</option>
+<?php endif ?>
+<?php foreach ($rooms as $room) : ?>
+                        <option value="<?= $room->getId() ?>"><?= e($room->getName()) ?></option>
+<?php endforeach ?>
                     </select>
                 </div>
                 <div class="field">
                     <label for="shelf">Polica</label>
-                    <select id="shelf">
-                        <option value="">Všetky police</option> <!-- JS: value="" -->
-                        <option>Polica A1</option>
-                        <option>Polica A2</option>
-                        <option>Polica B2</option>
-                        <option>Polica C1</option>
-                        <option>Polica C2</option>
-                        <option>Polica D1</option>
+                    <select id="shelf" name="shelf">
+                        <option value="">Všetky police</option>
                     </select>
                 </div>
                 <fieldset class="field-wide">
                     <legend>Dostupnosť</legend>
-                    <!-- JS: pridané value -->
                     <label class="radio"><input type="radio" name="avail" value="all" checked> Všetky</label>
                     <label class="radio"><input type="radio" name="avail" value="available"> Dostupné</label>
                     <label class="radio"><input type="radio" name="avail" value="borrowed"> Vypožičané</label>
@@ -63,60 +55,45 @@
 
         <section aria-label="Výsledky">
             <div class="toolbar">
-                <p>Nájdené knihy: <span id="result-count"><?= count($books) ?></span></p> <!-- JS: span -->
+                <p>Nájdené knihy: <span id="result-count">…</span></p>
                 <div class="sort">
                     <label for="sort">Zoradiť podľa</label>
-                    <!-- JS: pridané value -->
-                    <select id="sort"><option value="title">Názov</option><option value="author">Autor</option>
-                        <option value="year">Rok vydania</option></select>
-                    <small>Názov · Autor · Rok vydania</small>
+                    <select id="sort">
+                        <option value="title">Názov</option>
+                        <option value="author">Autor</option>
+                        <option value="year">Rok vydania</option>
+                    </select>
                 </div>
             </div>
-            <?php if (count($books) === 0) : ?>
-                <p class="empty">V knižnici zatiaľ nie je žiadna kniha.</p>
-            <?php else : ?>
-                <ul class="book-grid">
-                    <?php foreach ($books as $book) : ?>
-                        <?php $roomId = $book->getRoomId();
-                        $room = $roomId !== null ? ($rooms[$roomId] ?? null) : null; ?>
-                        <!-- JS: data-* atribúty na <li> -->
-                        <li data-title="<?= e($book->getTitle() ?? '') ?>"
-                            data-author="<?= e($book->getAuthor() ?? '') ?>"
-                            data-year="<?= $book->getPublishYear() ?? '' ?>"
-                            data-room="<?= e($room?->getName() ?? '') ?>"
-                            data-shelf="<?= e($book->getShelf() ?? '') ?>"
-                            data-available="<?= $book->isAvailable() ? '1' : '0' ?>"
-                            data-mine="<?= $user->isLoggedIn() && $room?->getUserId() === $user->getId() ? '1' : '0' ?>">
-                            <article class="book-card">
-                                <h3><?= e($book->getTitle() ?? '') ?></h3>
-                                <p class="author"><?= e($book->getAuthor() ?? '') ?></p>
-                                <p>Rok vydania: <?= $book->getPublishYear() ?? '—' ?></p>
-                                <p><?= e($room?->getName() ?? 'Bez miestnosti') ?> · <?= e($book->getShelf()
-                                            ?? 'bez police') ?></p>
-                                <span class="badge"><?= $book->isAvailable() ? 'Dostupné' : 'Vypožičané' ?></span>
-                                <?php if ($user->isLoggedIn() && $user->canManageRoom($room)) : ?>
-                                <div class="book-buttons">
-                                    <a class="btn btn-outline" href="<?= $link->url('book.edit', ['id' => $book->getId()]) ?>">Upraviť</a>
-                                    <form method="post" action="<?= $link->url('book.delete') ?>">
-                                        <input type="hidden" name="id" value="<?= $book->getId() ?>">
-                                        <button class="btn btn-outline" type="submit">Zmazať</button>
-                                    </form>
-                                </div>
-                                <?php endif ?>
-                                <?php if ($user->isLoggedIn() && $book->isAvailable()) : ?>
-                                <form class="borrow-form" method="post" action="<?= $link->url('loan.borrow') ?>">
-                                    <input type="hidden" name="id" value="<?= $book->getId() ?>">
-                                    <button class="btn" type="submit">Vypožičať</button>
-                                </form>
-                                <?php endif ?>
-                            </article></li>
-                    <?php endforeach ?>
-                </ul>
-                <!-- JS: správa, keď filtre nič nenájdu -->
-                <p class="empty" id="no-results" style="display:none">Žiadna kniha nezodpovedá zadaným filtrom.</p>
-            <?php endif ?>
+            <ul class="book-grid" id="books"></ul>
+            <p class="empty" id="no-results" hidden>Žiadna kniha nezodpovedá zadaným filtrom.</p>
+            <noscript><p class="empty">Na zobrazenie katalógu zapnite JavaScript.</p></noscript>
         </section>
     </div>
 </main>
-<!-- JS: načítanie skriptu -->
+
+<template id="book-template">
+    <li>
+        <article class="book-card">
+            <h3 data-field="title"></h3>
+            <p class="author" data-field="author"></p>
+            <p>Rok vydania: <span data-field="year"></span></p>
+            <p data-field="place"></p>
+            <span class="badge" data-field="status"></span>
+<?php if ($user->isLoggedIn()) : ?>
+            <div class="book-buttons">
+                <a class="btn btn-outline" data-field="edit">Upraviť</a>
+                <form method="post" action="<?= $link->url('book.delete') ?>" data-confirm="Naozaj zmazať knihu?">
+                    <input type="hidden" name="id">
+                    <button class="btn btn-outline" type="submit">Zmazať</button>
+                </form>
+            </div>
+            <form class="borrow-form" method="post" action="<?= $link->url('loan.borrow') ?>" data-ajax>
+                <input type="hidden" name="id">
+                <button class="btn" type="submit">Vypožičať</button>
+            </form>
+<?php endif ?>
+        </article>
+    </li>
+</template>
 <script src="<?= $link->asset('js/catalog.js') ?>" defer></script>

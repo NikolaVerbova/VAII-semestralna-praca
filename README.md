@@ -56,7 +56,6 @@ Aplikácia bude obsahovať verejnú aj prihlásenú časť. Bez prihlásenia bud
 
 
 ## Vzťahy medzi entitami
-Stručne popíšte najdôležitejšie väzby medzi jednotlivými entitami, napríklad vzťahy 1:1, 1:N alebo M:N. Z opisu by malo byť zrejmé, ako spolu jednotlivé časti dátového modelu súvisia.
 Hlavné vzťahy:
 
 - User:Room 1:N = používateľ spravuje miestnosti

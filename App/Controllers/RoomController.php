@@ -2,10 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Controllers\AppController;
 use App\Models\Book;
 use App\Models\Room;
+use App\Models\Shelf;
 use App\Models\User;
-use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
@@ -13,31 +14,19 @@ use Framework\Http\Responses\Response;
 /**
  * Správa miestností (CRUD): zoznam, pridanie, úprava a zmazanie.
  */
-class RoomController extends BaseController
+class RoomController extends AppController
 {
-    /** Celá správa miestností je iba pre prihlásených */
-    public function authorize(Request $request, string $action): bool
-    {
-        return $this->user->isLoggedIn();
-    }
-
     /** Zoznam miestností (Read) */
     public function index(Request $request): Response
     {
+        $shelves = $this->allById(Shelf::class);
         $bookCounts = [];
-        foreach (Book::getAll() as $book) {
-            $roomId = $book->getRoomId();
-
-            if ($roomId === null) {
-                continue;
-            }
+        foreach (Book::getAll('`shelfId` IS NOT NULL') as $book) {
+            $roomId = $shelves[$book->getShelfId()]->getRoomId();
             $bookCounts[$roomId] = ($bookCounts[$roomId] ?? 0) + 1;
         }
 
-        $owners = [];
-        foreach (User::getAll() as $owner) {
-            $owners[$owner->getId()] = $owner->getUsername();
-        }
+        $owners = array_map(fn(User $owner) => $owner->getUsername(), $this->allById(User::class));
 
         $rooms = $this->user->isAdmin()
             ? Room::getAll(orderBy: '`name` asc')
@@ -50,15 +39,20 @@ class RoomController extends BaseController
         ]);
     }
 
-    /** Knihy v miestnosti zoradené podľa políc, knihy bez police na konci */
+    /** Police miestnosti a knihy na nich, zoradené podľa políc */
     public function show(Request $request): Response
     {
         $room = $this->getRoomOr404((int)$request->value('id'));
+        $shelves = Shelf::getAll('`roomId` = ?', [$room->getId()], '`name` asc');
 
-        return $this->html([
-            'room' => $room,
-            'books' => Book::getAll('`roomId` = ?', [$room->getId()], '`shelf` IS NULL, `shelf` asc, `title` asc'),
-        ]);
+        $books = [];
+        foreach ($shelves as $shelf) {
+            foreach (Book::getAll('`shelfId` = ?', [$shelf->getId()], '`title` asc') as $book) {
+                $books[] = ['book' => $book, 'shelf' => $shelf->getName()];
+            }
+        }
+
+        return $this->html(compact('room', 'shelves', 'books'));
     }
 
     /** Prázdny formulár (Create) */
@@ -77,9 +71,7 @@ class RoomController extends BaseController
     /** Uloženie nového alebo upraveného záznamu */
     public function save(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
+        $this->requirePost($request);
 
         // nová miestnosť, alebo úprava existujúcej?
         $id = (int)$request->post('id');
@@ -110,9 +102,7 @@ class RoomController extends BaseController
     /** Zmazanie záznamu (Delete) */
     public function delete(Request $request): Response
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
-        }
+        $this->requirePost($request);
         $room = $this->getRoomOr404((int)$request->post('id'));
         $room->delete();
         return $this->redirect($this->url('room.index'));
@@ -120,10 +110,7 @@ class RoomController extends BaseController
 
     private function getRoomOr404(int $id): Room
     {
-        $room = Room::getOne($id);
-        if ($room === null) {
-            throw new HttpException(404);
-        }
+        $room = $this->findOr404(Room::class, $id);
         if (!$this->user->canManageRoom($room)) {
             throw new HttpException(403);
         }

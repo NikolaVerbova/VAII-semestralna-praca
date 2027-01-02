@@ -2,9 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Controllers\AppController;
 use App\Models\Book;
 use App\Models\Room;
-use Framework\Core\BaseController;
+use App\Models\Shelf;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
@@ -12,24 +13,21 @@ use Framework\Http\Responses\Response;
 /**
  * Výpožičky: zoznam mojich vypožičaných kníh, vypožičanie a vrátenie.
  */
-class LoanController extends BaseController
+class LoanController extends AppController
 {
-    public function authorize(Request $request, string $action): bool
-    {
-        return $this->user->isLoggedIn();
-    }
-
     /** Knihy, ktoré má aktuálny používateľ vypožičané (z ľubovoľnej miestnosti) */
     public function index(Request $request): Response
     {
-        $rooms = [];
-        foreach (Room::getAll() as $room) {
-            $rooms[$room->getId()] = $room->getName();
-        }
+                $rooms = $this->allById(Room::class);
+        // názov miestnosti pre každú policu
+        $roomNames = array_map(
+            fn(Shelf $shelf) => $rooms[$shelf->getRoomId()]->getName(),
+            $this->allById(Shelf::class)
+        );
 
         return $this->html([
             'books' => Book::getAll('`borrowedBy` = ?', [$this->user->getId()], '`borrowedAt` asc'),
-            'rooms' => $rooms,
+            'roomNames' => $roomNames,
         ]);
     }
 
@@ -37,7 +35,10 @@ class LoanController extends BaseController
     {
         $book = $this->getPostedBook($request);
         Book::borrow($book->getId(), $this->user->getId());
-        return $this->redirect($this->url('loan.index'));
+
+        // knihu mohol medzitým vypožičať niekto iný
+        $borrowed = Book::getOne($book->getId())->getBorrowedBy() === $this->user->getId();
+        return $this->done($request, $borrowed ? 'Kniha je vypožičaná.' : 'Kniha už nie je dostupná.', $borrowed);
     }
 
     /** Knihu môže vrátiť iba ten, kto ju má vypožičanú */
@@ -48,18 +49,21 @@ class LoanController extends BaseController
             throw new HttpException(403);
         }
         $book->giveBack();
-        return $this->redirect($this->url('loan.index'));
+        return $this->done($request, 'Kniha je vrátená.');
     }
 
     private function getPostedBook(Request $request): Book
     {
-        if (!$request->isPost()) {
-            throw new HttpException(405);
+        $this->requirePost($request);
+        return $this->findOr404(Book::class, (int)$request->post('id'));
+    }
+
+    /** AJAX požiadavka dostane JSON, formulár bez JavaScriptu presmerovanie */
+    private function done(Request $request, string $message, bool $success = true): Response
+    {
+        if (!$request->isAjax()) {
+            return $this->redirect($this->url('loan.index'));
         }
-        $book = Book::getOne((int)$request->post('id'));
-        if ($book === null) {
-            throw new HttpException(404);
-        }
-        return $book;
+        return $this->json(['success' => $success, 'message' => $message]);
     }
 }

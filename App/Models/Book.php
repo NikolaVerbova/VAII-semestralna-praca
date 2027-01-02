@@ -5,17 +5,18 @@ namespace App\Models;
 use Framework\Core\Model;
 
 /**
- * Kniha (tabuľka `books`). Cudzí kľúč `roomId` odkazuje na miestnosť (`rooms.id`).
+ * Kniha (tabuľka `books`). Cudzí kľúč `shelfId` odkazuje na policu (`shelves.id`).
  */
 class Book extends Model
 {
+    /** Najstarší povolený rok vydania (vynález kníhtlače) */
+    public const MIN_YEAR = 1000;
+
     protected ?int $id = null;
     protected ?string $title = null;
     protected ?string $author = null;
     protected ?int $publishYear = null;
-    protected ?string $shelf = null;
-    protected ?int $isAvailable = 1;
-    protected ?int $roomId = null;
+    protected ?int $shelfId = null;
     protected ?int $borrowedBy = null;
     protected ?string $borrowedAt = null;
 
@@ -54,19 +55,19 @@ class Book extends Model
         $this->publishYear = $publishYear;
     }
 
-    public function getShelf(): ?string
+    public function getShelfId(): ?int
     {
-        return $this->shelf;
+        return $this->shelfId;
     }
 
-    public function setShelf(?string $shelf): void
+    public function setShelfId(?int $shelfId): void
     {
-        $this->shelf = $shelf;
+        $this->shelfId = $shelfId;
     }
 
     public function isAvailable(): bool
     {
-        return (int)$this->isAvailable === 1;
+        return $this->borrowedBy === null;
     }
 
     public function getBorrowedBy(): ?int
@@ -80,14 +81,14 @@ class Book extends Model
     }
 
     /**
-     * Vypožičia voľnú knihu. Podmienka `isAvailable` = 1 priamo v UPDATE zabráni tomu,
+     * Vypožičia voľnú knihu. Podmienka `borrowedBy` IS NULL priamo v UPDATE zabráni tomu,
      * aby si tú istú knihu naraz vypožičali dvaja používatelia.
      */
     public static function borrow(int $bookId, int $userId): void
     {
         self::executeRawSQL(
-            'UPDATE `books` SET `isAvailable` = 0, `borrowedBy` = ?, `borrowedAt` = ? '
-            . 'WHERE `id` = ? AND `isAvailable` = 1',
+            'UPDATE `books` SET `borrowedBy` = ?, `borrowedAt` = ? '
+            . 'WHERE `id` = ? AND `borrowedBy` IS NULL',
             [$userId, date('Y-m-d H:i:s'), $bookId]
         );
     }
@@ -95,19 +96,8 @@ class Book extends Model
     /** Vráti knihu, bude opäť voľná pre všetkých */
     public function giveBack(): void
     {
-        $this->isAvailable = 1;
         $this->borrowedBy = null;
         $this->borrowedAt = null;
         $this->save();
-    }
-
-    public function getRoomId(): ?int
-    {
-        return $this->roomId;
-    }
-
-    public function setRoomId(?int $roomId): void
-    {
-        $this->roomId = $roomId;
     }
 }
